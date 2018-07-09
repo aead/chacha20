@@ -41,7 +41,7 @@ TEXT ·xorKeyStreamAVX2(SB), 4, $320-80
 	JZ    done
 
 	VMOVDQU ·one_AVX2<>(SB), Y4
-	VPADDD  Y4, Y3, Y3
+	VPADDQ  Y4, Y3, Y3
 
 	VMOVDQA Y0, STATE_0
 	VMOVDQA Y1, STATE_1

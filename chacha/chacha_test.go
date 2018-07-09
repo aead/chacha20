@@ -51,6 +51,29 @@ func TestHChaCha20(t *testing.T) {
 	testHChaCha20(t)
 }
 
+func TestOverflow(t *testing.T) {
+	nonce := make([]byte, NonceSize)
+	key := make([]byte, KeySize)
+	stream, _ := NewCipher(nonce, key, 20)
+
+	// Set the counter to uint64-max and encrypt a two-block plaintext. This
+	// should cause the counter to overflow to 1.
+	plaintext := []byte("This is an example plaintext " +
+		" that should require two blocks to encrypt")
+	ciphertext := make([]byte, len(plaintext))
+	stream.SetCounter(^uint64(0))
+	stream.XORKeyStream(ciphertext, plaintext)
+
+	// Reset the counter to 0 and attempt the decrypt the second block of the
+	// ciphertext.
+	stream.SetCounter(0)
+	plaintextSuffix := make([]byte, len(plaintext[64:]))
+	stream.XORKeyStream(plaintextSuffix, ciphertext[64:])
+	if !bytes.Equal(plaintextSuffix, plaintext[64:]) {
+		t.Fatal("failed to decrypt second block")
+	}
+}
+
 func TestVectors(t *testing.T) {
 	defer func(sse2, ssse3, avx, avx2 bool) {
 		useSSE2, useSSSE3, useAVX, useAVX2 = sse2, ssse3, avx, avx2
